@@ -47,12 +47,17 @@ class ProxyHandler(BaseHTTPRequestHandler):
     
     def _handle_request(self):
         """Основная логика обработки HTTP запросов"""
+        print(f"Получен запрос: {self.command} {self.path} от {self.client_address}")
         try:
-            # Получаем заголовки запроса
-            headers = dict(self.headers)
+            # Получаем заголовки запроса (исключаем проблемные заголовки)
+            headers = {}
+            for header, value in self.headers.items():
+                # Исключаем заголовки, которые могут вызвать проблемы
+                if header.lower() not in ['host', 'connection', 'content-encoding', 'transfer-encoding']:
+                    headers[header] = value
             
             # Получаем тело запроса для POST/PUT
-            content_length = int(headers.get('Content-Length', 0))
+            content_length = int(self.headers.get('Content-Length', 0))
             post_data = None
             if content_length > 0:
                 post_data = self.rfile.read(content_length)
@@ -123,7 +128,7 @@ def start_proxy_server(port, target_url):
         handler_class = create_proxy_handler(target_url)
         
         # Создаем HTTP сервер
-        server = HTTPServer(('localhost', port), handler_class)
+        server = HTTPServer(('0.0.0.0', port), handler_class)
         
         print(f"Прокси-сервер запущен на порту {port}")
         print(f"Перенаправляет запросы на: {target_url}")
