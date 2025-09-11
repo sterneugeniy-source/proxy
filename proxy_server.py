@@ -110,15 +110,18 @@ class ProxyHandler(BaseHTTPRequestHandler):
             print(f"[{self.command}] {self.path} -> {target_url}")
             
             # Создаем запрос к целевому серверу
+
             req = urllib.request.Request(target_url, data=post_data, headers=headers)
             req.get_method = lambda: self.command
             print(req.get_method())
-            
+
             
             # Отправляем запрос
             with urllib.request.urlopen(req) as response:
                 # Получаем статус код и заголовки ответа
                 status_code = response.getcode()
+
+                print(response.read(), status_code  )
                 response_headers = response.headers
                 
                 # Отправляем статус код клиенту
