@@ -122,22 +122,37 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 status_code = response.getcode()
                 response_headers = response.headers
                 
-                # Читаем тело ответа один раз
+                # Читаем тело ответа один раз (собираем все chunks)
                 response_body = response.read()
                 print(f"Получен ответ: статус {status_code}, размер {len(response_body)} байт")
                 
                 # Отправляем статус код клиенту
                 self.send_response(status_code)
                 
-                # Отправляем заголовки ответа
+                # Отправляем заголовки ответа, исключая Transfer-Encoding: chunked
                 for header, value in response_headers.items():
+                    # Пропускаем Transfer-Encoding: chunked, так как мы собираем все данные
+                    if header.lower() == 'transfer-encoding' and 'chunked' in value.lower():
+                        print(f"Пропускаем заголовок: {header} = {value}")
+                        continue
+                    
+                    # Пропускаем Content-Length от оригинального ответа, так как мы его пересчитаем
+                    if header.lower() == 'content-length':
+                        print(f"Пропускаем оригинальный Content-Length: {value}")
+                        continue
+                    
                     self.send_header(header, value)
                     # Логируем важные заголовки для отладки gzip
                     if header.lower() in ['content-encoding', 'transfer-encoding', 'content-length']:
                         print(f"Заголовок ответа: {header} = {value}")
+                
+                # Добавляем правильный Content-Length для собранных данных
+                self.send_header('Content-Length', str(len(response_body)))
+                print(f"Установлен Content-Length: {len(response_body)}")
+                
                 self.end_headers()
                 
-                # Отправляем тело ответа
+                # Отправляем тело ответа (все данные сразу, без chunks)
                 self.wfile.write(response_body)
                 
         except urllib.error.HTTPError as e:
