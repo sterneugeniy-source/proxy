@@ -120,9 +120,11 @@ class ProxyHandler(BaseHTTPRequestHandler):
             with urllib.request.urlopen(req) as response:
                 # Получаем статус код и заголовки ответа
                 status_code = response.getcode()
-
-                print(response.read(), status_code  )
                 response_headers = response.headers
+                
+                # Читаем тело ответа один раз
+                response_body = response.read()
+                print(f"Получен ответ: статус {status_code}, размер {len(response_body)} байт")
                 
                 # Отправляем статус код клиенту
                 self.send_response(status_code)
@@ -130,10 +132,13 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 # Отправляем заголовки ответа
                 for header, value in response_headers.items():
                     self.send_header(header, value)
+                    # Логируем важные заголовки для отладки gzip
+                    if header.lower() in ['content-encoding', 'transfer-encoding', 'content-length']:
+                        print(f"Заголовок ответа: {header} = {value}")
                 self.end_headers()
                 
                 # Отправляем тело ответа
-                self.wfile.write(response.read())
+                self.wfile.write(response_body)
                 
         except urllib.error.HTTPError as e:
             # Обработка HTTP ошибок
